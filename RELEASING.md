@@ -6,6 +6,12 @@ Install from GitHub with `npx skills add PyModel/spot-and-report --skill spot-an
 
 A releasable Conventional Commit (for example, `feat:` or `fix:`) on public `main` opens or updates a release-please PR. **Merging that PR is the release decision.** The first public version is `0.1.0`. Each subsequent release increments the minor version: `0.2.0`, `0.3.0`, etc. Do not push the private development tag.
 
+### Updating the skill through a PR
+
+1. Branch from the current public `main`. For changes under `skills/spot-and-report/`, title the PR `feat(skill): …` or `fix(skill): …`. Leave version fields alone. For repository-only changes, a title such as `docs: clarify installation` is enough.
+2. Get the PR up to date, pass `verify` and `pr-policy`, and resolve review threads. Squash-merge using the PR title. Direct pushes, force pushes and deletion of `main` are blocked. No second person is required to approve.
+3. The bot batches unreleased changes in one release PR. Only that PR may advance the version, exactly one minor. The npm manifest, release-please manifest and skill frontmatter must agree. For example, two fixes merged after `0.1.0` can ship together as `0.2.0`; the next release is `0.3.0`, not `0.2.1`. If GitHub holds the bot PR’s workflows for approval, inspect its diff and approve the runs on the PR before merging.
+
 The same workflow creates the GitHub tag and Release, verifies the tagged commit with `make distribution`, attaches the skill ZIP, npm tarball and checksums, then publishes the tarball to npm. It does not rely on a second tag/release event from the bot. Only the npm job gets OIDC permission. No npm token or environment secret is needed.
 
 ## First npm publication (owner, once)

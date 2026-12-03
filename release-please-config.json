@@ -5,6 +5,7 @@
       "release-type": "node",
       "initial-version": "0.1.0",
       "versioning": "always-bump-minor",
+      "extra-files": ["skills/spot-and-report/SKILL.md"],
       "include-component-in-tag": false,
       "include-v-in-tag": true
     }
