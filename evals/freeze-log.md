@@ -311,3 +311,10 @@ Distinguish the JavaScript nullish operator in investigation evidence from a sec
 2 files changed:
 - `controls/mutations.py`
 - `harness.py`
+
+## b932b086d0d7
+
+Stage the first-read skill from the same skills/spot-and-report directory used by skills.sh, npm and the release ZIP; no grading rules changed.
+
+1 files changed:
+- `qualification.py`

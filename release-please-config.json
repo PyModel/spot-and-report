@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.11.2/schemas/config.json",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "initial-version": "0.1.0",
+      "versioning": "always-bump-minor",
+      "include-component-in-tag": false,
+      "include-v-in-tag": true
+    }
+  }
+}

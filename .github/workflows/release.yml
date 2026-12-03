@@ -1,0 +1,119 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {} # Retry distribution of the latest public release only.
+
+permissions: {}
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      tag: ${{ steps.bot.outputs.tag_name || steps.latest.outputs.tag }}
+      sha: ${{ steps.bot.outputs.sha || steps.latest.outputs.sha }}
+    steps:
+      - id: bot
+        if: github.event_name == 'push'
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - id: latest
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF" = "refs/tags/$tag"
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+          test "$GITHUB_SHA" = "$sha"
+          printf 'tag=%s\nsha=%s\n' "$tag" "$sha" >> "$GITHUB_OUTPUT"
+
+  artifacts:
+    needs: release
+    if: needs.release.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release.outputs.tag }}
+      RELEASE_SHA: ${{ needs.release.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.release.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build the exact version that was tagged
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test "v$(node -p 'require("./package.json").version')" = "$TAG"
+          make distribution
+      - name: Attach verified assets without replacing an existing file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "dist/$RELEASE_SHA"
+          gh release view "$TAG" --json assets > "$RUNNER_TEMP/assets.json"
+          for file in spot-and-report.zip SHA256SUMS "spot-and-report-${TAG#v}.tgz" NPM-SHA256SUMS; do
+            if jq -e --arg f "$file" '.assets[] | select(.name == $f)' "$RUNNER_TEMP/assets.json" >/dev/null; then
+              gh release download "$TAG" -p "$file" -D "$RUNNER_TEMP/existing"
+              cmp "$file" "$RUNNER_TEMP/existing/$file"
+            else
+              gh release upload "$TAG" "$file"
+            fi
+          done
+
+  npm:
+    needs: [release, artifacts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Publish the verified release tarball using npm OIDC
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.release.outputs.sha }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = "$TAG"
+          version=${TAG#v}
+          file="spot-and-report-$version.tgz"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$file" -p NPM-SHA256SUMS
+          sha256sum --check NPM-SHA256SUMS
+          status=$(curl -sS -o "$RUNNER_TEMP/packument" -w '%{http_code}' https://registry.npmjs.org/spot-and-report)
+          if [[ "$status" == 404 && "$version" == 0.1.0 ]]; then
+            echo 'npm bootstrap required: publish the v0.1.0 release tarball, then configure release.yml as trusted publisher.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          test "$status" = 200
+          integrity=$(jq -r --arg v "$version" '.versions[$v].dist.integrity // empty' "$RUNNER_TEMP/packument")
+          if [[ -n "$integrity" ]]; then
+            test "$integrity" = "sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+            echo "npm already contains the identical tarball for $TAG." >> "$GITHUB_STEP_SUMMARY"
+          else
+            # Do not attest main HEAD for a different release commit.
+            test "$GITHUB_SHA" = "$RELEASE_SHA"
+            npm publish "./$file" --registry=https://registry.npmjs.org/ --ignore-scripts --access public --provenance
+          fi

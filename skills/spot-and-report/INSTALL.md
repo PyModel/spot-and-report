@@ -1,6 +1,6 @@
 # Local activation
 
-Use the source checkout or unpack the release ZIP. The ZIP contains a single `spot-and-report/` directory. If your host discovers skills in `~/.agents/skills/`, unzip there **only when no installation of that name already exists**. For an existing install, update its checkout or replace it deliberately; do not unzip over a symlink. For another host skill root, use that root instead.
+Run `npx skills add PyModel/spot-and-report --skill spot-and-report` to choose an agent and install location. For manual installation, use the `skills/spot-and-report/` directory from a source checkout or unpack the release ZIP. The ZIP contains a single `spot-and-report/` directory. If your host discovers skills in `~/.agents/skills/`, unzip there **only when no installation of that name already exists**. For an existing install, update its checkout or replace it deliberately; do not unzip over a symlink. For another host skill root, use that root instead.
 
 Make the directory available as the `spot-and-report` skill in the agent's ordinary skill search path. No external review service or CLI is needed. Put the following pointer in the agent's always-read instructions (Pi or Codex: `AGENTS.md`; Claude: `CLAUDE.md`):
 

@@ -13,10 +13,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check grader and build the skill archive
-        run: make package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check grader, build ZIP and verify npm payload
+        run: make distribution
       - name: Verify archive and checksum
         run: |
           cd "dist/$(git rev-parse HEAD)"
-          shasum -a 256 -c SHA256SUMS
+          shasum -a 256 -c SHA256SUMS NPM-SHA256SUMS
           unzip -t spot-and-report.zip

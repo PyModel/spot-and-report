@@ -136,7 +136,7 @@ def prepare(run, case, stage, here, manifest, skills_root, fallback):
         parent = claude / "skills" / PARENT
         parent.mkdir(parents=True)
         for name in ("SKILL.md", "GLOSSARY.md", "INSTALL.md"):
-            shutil.copy2(here.parent / name, parent / name)
+            shutil.copy2(here.parent / "skills" / PARENT / name, parent / name)
         for name in COMPANIONS:
             location = HOST_SKILLS if name in fallback else SHARED_SKILLS
             copy_skill(skills_root / name, inputs / location.relative_to("/work") / name)

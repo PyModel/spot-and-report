@@ -1,0 +1,23 @@
+{
+  "name": "spot-and-report",
+  "version": "0.0.0",
+  "description": "A human-supervised code review skill for AI coding agents.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PyModel/spot-and-report.git"
+  },
+  "homepage": "https://github.com/PyModel/spot-and-report#readme",
+  "files": [
+    "skills/spot-and-report/*.md"
+  ],
+  "keywords": [
+    "agent-skills",
+    "code-review",
+    "coding-agents",
+    "skills-sh"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

@@ -11,6 +11,7 @@ import zipfile
 
 FILES = ("SKILL.md", "GLOSSARY.md", "INSTALL.md")
 PREFIX = "spot-and-report/"
+SKILL_DIR = Path("skills/spot-and-report")
 
 
 class PackageError(RuntimeError):
@@ -47,11 +48,11 @@ def package(root):
             ready = Path(stage) / "ready"
             ready.mkdir()
             output = ready / "spot-and-report.zip"
-            git(root, "archive", "--format=zip", f"--prefix={PREFIX}", f"--output={output}", revision, "--", *FILES)
+            git(root / SKILL_DIR, "archive", "--format=zip", f"--prefix={PREFIX}", f"--output={output}", revision, "--", *FILES)
             with zipfile.ZipFile(output) as archive:
                 if (set(archive.namelist()) != {PREFIX, *(PREFIX + name for name in FILES)}
                         or archive.comment.decode() != revision or archive.testzip() is not None
-                        or any(archive.read(PREFIX + name) != (tree / name).read_bytes() for name in FILES)):
+                        or any(archive.read(PREFIX + name) != (tree / SKILL_DIR / name).read_bytes() for name in FILES)):
                     raise PackageError("archive contents or revision do not match verification")
             digest = hashlib.sha256(output.read_bytes()).hexdigest()
             (ready / "SHA256SUMS").write_text(f"{digest}  {output.name}\n")
