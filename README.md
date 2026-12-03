@@ -1,6 +1,8 @@
 # ![Spot and Report](assets/banner.svg)
 
-A skill for coding agents that catches issues beside the code you asked them to change. You get one review batch with evidence, the root cause, and the smallest viable fix for each confirmed finding. **Nothing in the batch is permission to fix it.**
+Spot and Report is a code review skill for AI coding agents. As your agent works, it checks the code it reads and the callers, tests, or UI that depend on it. You get one report showing what broke, where to look, and how to verify a fix. If the evidence is incomplete, the agent suggests a check instead of a patch. **You choose what to repair, investigate, or skip.**
+
+[Install the skill](INSTALL.md) · [See the report format](SKILL.md#final-report) · [Repository checks](https://github.com/PyModel/spot-and-report/actions/workflows/ci.yml)
 
 ## Use it
 

@@ -1,14 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="164" viewBox="0 0 840 164" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="256" viewBox="0 0 960 256" role="img" aria-labelledby="title desc">
   <title id="title">Spot and Report</title>
-  <desc id="desc">A marked line of code leads to a review note.</desc>
-  <rect width="840" height="164" rx="16" fill="#172624"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M34 42V30h26M34 122v12h26" stroke="#8fd9bb" stroke-width="3"/>
-    <path d="M630 48h94m-94 24h54m-54 24h83m-83 24h42" stroke="#46655e" stroke-width="5"/>
-    <path d="M630 72h54" stroke="#9ae6c7" stroke-width="5"/>
-    <circle cx="702" cy="72" r="5" fill="#ffbf82"/>
-    <path d="M712 72h24l14-15h23" stroke="#ffbf82" stroke-width="2"/>
-    <rect x="772" y="46" width="27" height="21" rx="3" stroke="#ffbf82" stroke-width="2"/>
+  <desc id="desc">One report. You choose what gets fixed. A red spot marks a line of code on a blue card and connects it to a yellow review note on grey graph paper.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 24V0h24" fill="none" stroke="#c7c9cb" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="960" height="256" fill="#f6f5f1"/>
+  <rect width="960" height="256" fill="url(#grid)"/>
+  <g fill="none" stroke="#92969a" stroke-width="2">
+    <path d="M18 32V18h14m896 0h14v14M18 224v14h14m896 0h14v-14"/>
   </g>
-  <text x="60" y="101" fill="#f2f7ef" font-family="system-ui, sans-serif" font-size="58" font-weight="700">Spot and Report</text>
+
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <path d="M48 51h24" stroke="#23282c" stroke-width="3"/>
+    <text x="84" y="57" font-family="Menlo, Consolas, monospace" font-size="16" letter-spacing="2" fill="#394049">PYMODEL / AGENT SKILLS</text>
+    <text x="45" y="149" font-size="70" font-weight="700" letter-spacing="-3"><tspan fill="#c43135">Spot</tspan><tspan dx="13" fill="#202629">and</tspan><tspan dx="13" fill="#2249b7">Report</tspan></text>
+    <text x="49" y="199" font-size="29" fill="#282e33">One report. You choose what gets fixed.</text>
+  </g>
+
+  <!-- A marked source line becomes a note, not an automatic edit. -->
+  <g stroke-linejoin="round">
+    <rect x="626" y="42" width="186" height="141" rx="4" fill="#2249b7"/>
+    <path d="M626 67h186" stroke="#15368d" stroke-width="2"/>
+    <path d="M641 55h18m6 0h6" fill="none" stroke="#f6f5f1" stroke-width="3"/>
+    <g fill="none" stroke="#c5d6ff" stroke-width="6">
+      <path d="M648 87h67m-51 20h80m-80 20h48m-64 20h90m-90 20h39"/>
+    </g>
+    <path d="M731 127h18" stroke="white" stroke-width="7"/>
+    <path d="M755 127h58l17-17h19v31" fill="none" stroke="#b92d31" stroke-width="4"/>
+    <circle cx="755" cy="127" r="11" fill="#d63738" stroke="#f6f5f1" stroke-width="3"/>
+
+    <path d="M789 146h92l21 21v55H789Z" fill="#202629"/>
+    <path d="M784 141h92l21 21v55H784Z" fill="#ffcf3d" stroke="#202629" stroke-width="2.5"/>
+    <path d="M876 142v20h20" fill="none" stroke="#202629" stroke-width="2.5"/>
+    <path d="M801 163h32m-32 14h71m-71 13h54" fill="none" stroke="#332f25" stroke-width="4"/>
+  </g>
 </svg>
