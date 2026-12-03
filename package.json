@@ -1,5 +1,5 @@
 {
-  "name": "spot-and-report",
+  "name": "@pymodel/spot-and-report",
   "version": "0.1.0",
   "description": "A human-supervised code review skill for AI coding agents.",
   "repository": {

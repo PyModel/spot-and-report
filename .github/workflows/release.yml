@@ -68,7 +68,7 @@ jobs:
         run: |
           cd "dist/$RELEASE_SHA"
           gh release view "$TAG" --json assets > "$RUNNER_TEMP/assets.json"
-          for file in spot-and-report.zip SHA256SUMS "spot-and-report-${TAG#v}.tgz" NPM-SHA256SUMS; do
+          for file in spot-and-report.zip SHA256SUMS "pymodel-spot-and-report-${TAG#v}.tgz" NPM-SHA256SUMS; do
             if jq -e --arg f "$file" '.assets[] | select(.name == $f)' "$RUNNER_TEMP/assets.json" >/dev/null; then
               gh release download "$TAG" -p "$file" -D "$RUNNER_TEMP/existing"
               cmp "$file" "$RUNNER_TEMP/existing/$file"
@@ -99,15 +99,12 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = "$TAG"
           version=${TAG#v}
-          file="spot-and-report-$version.tgz"
+          file="pymodel-spot-and-report-$version.tgz"
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$file" -p NPM-SHA256SUMS
           sha256sum --check NPM-SHA256SUMS
-          status=$(curl -sS -o "$RUNNER_TEMP/packument" -w '%{http_code}' https://registry.npmjs.org/spot-and-report)
-          if [[ "$status" == 404 && "$version" == 0.1.0 ]]; then
-            echo 'npm bootstrap required: publish the v0.1.0 release tarball, then configure release.yml as trusted publisher.' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          test "$status" = 200
+          tar -xOzf "$file" package/package.json |
+            jq -e --arg v "$version" '.name == "@pymodel/spot-and-report" and .version == $v' >/dev/null
+          curl -fsS 'https://registry.npmjs.org/@pymodel%2fspot-and-report' -o "$RUNNER_TEMP/packument"
           integrity=$(jq -r --arg v "$version" '.versions[$v].dist.integrity // empty' "$RUNNER_TEMP/packument")
           if [[ -n "$integrity" ]]; then
             test "$integrity" = "sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
