@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0 (2026-12-03)
+
+
+### Features
+
+* distribute the skill through skills.sh and automate minor releases ([fe48ea4](https://github.com/PyModel/spot-and-report/commit/fe48ea49df1d277b66ad4265926b841ddfa267b3))
+* **skill:** publish supervised review routing for coding agents ([4e0a3d5](https://github.com/PyModel/spot-and-report/commit/4e0a3d57c20a1b64169128270c4a49ef8258d1d8))
+
+## Changelog
+
 ## Before the first public release
 
 ### Review routing
