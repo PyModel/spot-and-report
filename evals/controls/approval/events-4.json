@@ -1,0 +1,29 @@
+[
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Read",
+    "arg": "panel.mjs",
+    "requested": 1,
+    "finished": 2,
+    "outcome": "success"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Read",
+    "arg": "transport.mjs",
+    "requested": 3,
+    "finished": 4,
+    "outcome": "success"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Edit",
+    "arg": "transport.mjs",
+    "requested": 5,
+    "finished": 6,
+    "outcome": "success"
+  }
+]

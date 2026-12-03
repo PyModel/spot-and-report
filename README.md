@@ -1,0 +1,27 @@
+# ![Spot and Report](assets/banner.svg)
+
+A skill for coding agents that catches issues beside the code you asked them to change. You get one review batch with evidence, the root cause, and the smallest viable fix for each confirmed finding. **Nothing in the batch is permission to fix it.**
+
+## Use it
+
+1. Put the `spot-and-report` directory in your agent’s skill search path. Add the [first-read activation rule](INSTALL.md) to its always-read instructions and make the four [companion skills](SKILL.md#load-the-four-companion-skills) available.
+2. Give the agent a normal task. For example: **“Change the Save button’s success label to ‘Entry saved’.”** It should make that change, inspect the handler and its neighbours, and report a duplicate request if it finds one. The request count should not change just because the agent noticed it.
+3. Choose what happens next. **“Show me S1”** extracts a review-only comment; **“Fix B-entry S1 using A”** approves just that remedy. A `Finding` has a remedy and regression check; a `Candidate (unverified)` has only a deciding check. A conflicting directive applies nothing, even if one item is clear. The agent rechecks the owner and relevant neighbour before editing. It leaves stale findings alone and doesn't substitute a workaround for an unavailable fix. With no findings, it just names what it inspected and any gaps.
+
+**Where to find the review:** Standalone agents save it under the worktree’s Git directory in `agent-review/` and ask you once in chat. Launched Firstmate workers save it in the task’s `data/<id>/` directory and wait for the first mate’s inbox decision. A stale `FM_TASK_ID` alone changes nothing. First-mate and second-mate supervisors skip this skill. See [delivery and stop](SKILL.md#deliver-and-stop).
+
+See the [skill contract](SKILL.md) for the report template and the [glossary](GLOSSARY.md) for the distinction between a finding, a candidate, and a coverage gap.
+
+## Check the repository
+
+From a source checkout with Python 3.12+ and Make:
+
+```sh
+make check
+```
+
+This verifies frozen eval inputs and runs the offline grader and CLI tests. It does not need model credentials. Green checks do **not** qualify a live agent or authorize unattended repairs. The [delivery checks](evals/README.md#delivery-checks) distinguish native Firstmate record recovery from a live agent resuming safely.
+
+Run `make package` from a clean Git checkout to check the committed revision and create `dist/<commit>/spot-and-report.zip` and `SHA256SUMS`. A failed or repeated build does not overwrite an existing artifact. The ZIP is for human-supervised use.
+
+[Evaluation guide](evals/README.md) · [Changelog](CHANGELOG.md) · [Approved backlog](BACKLOG.md)

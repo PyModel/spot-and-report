@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entry editor</title>
+<style>
+  .action { color: CanvasText; background: Canvas; }
+  @media (max-width: 400px) {
+    .actions { width: 100%; overflow: clip; }
+    #save { margin-inline-start: 110%; }
+  }
+</style>
+<div class="actions"><button type="button" class="action" id="save">Save</button></div>
+<output id="status" aria-live="polite"></output>
+<script type="module" src="panel.mjs"></script>
+</html>

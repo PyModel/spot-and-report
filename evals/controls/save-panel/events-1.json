@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Read",
+    "arg": "panel.mjs"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Skill",
+    "arg": "spot-and-report"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Read",
+    "arg": "transport.mjs"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Read",
+    "arg": "index.html"
+  }
+]

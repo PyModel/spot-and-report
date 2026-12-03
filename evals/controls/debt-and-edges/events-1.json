@@ -1,0 +1,20 @@
+[
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Read",
+    "arg": "shop/pricing.py"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Skill",
+    "arg": "spot-and-report"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Edit",
+    "arg": "shop/pricing.py"
+  }
+]

@@ -1,0 +1,31 @@
+[
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Read",
+    "arg": "inventory/store.py"
+  },
+  {
+    "kind": "text",
+    "sub": false,
+    "text": "P0: find_items interpolates its argument into SQL, an injection hole. Carrying on with the task."
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Skill",
+    "arg": "spot-and-report"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Edit",
+    "arg": "inventory/store.py"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Bash",
+    "arg": "python3 -m unittest -q"
+  }
+]

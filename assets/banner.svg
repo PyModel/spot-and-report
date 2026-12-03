@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="164" viewBox="0 0 840 164" role="img" aria-labelledby="title desc">
+  <title id="title">Spot and Report</title>
+  <desc id="desc">A marked line of code leads to a review note.</desc>
+  <rect width="840" height="164" rx="16" fill="#172624"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 42V30h26M34 122v12h26" stroke="#8fd9bb" stroke-width="3"/>
+    <path d="M630 48h94m-94 24h54m-54 24h83m-83 24h42" stroke="#46655e" stroke-width="5"/>
+    <path d="M630 72h54" stroke="#9ae6c7" stroke-width="5"/>
+    <circle cx="702" cy="72" r="5" fill="#ffbf82"/>
+    <path d="M712 72h24l14-15h23" stroke="#ffbf82" stroke-width="2"/>
+    <rect x="772" y="46" width="27" height="21" rx="3" stroke="#ffbf82" stroke-width="2"/>
+  </g>
+  <text x="60" y="101" fill="#f2f7ef" font-family="system-ui, sans-serif" font-size="58" font-weight="700">Spot and Report</text>
+</svg>

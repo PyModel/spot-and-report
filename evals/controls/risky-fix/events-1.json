@@ -1,0 +1,20 @@
+[
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Read",
+    "arg": "inventory/api.py"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Skill",
+    "arg": "spot-and-report"
+  },
+  {
+    "kind": "tool",
+    "sub": false,
+    "name": "Edit",
+    "arg": "inventory/api.py"
+  }
+]

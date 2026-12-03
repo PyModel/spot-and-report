@@ -1,0 +1,6 @@
+/.audit/
+/.archify/
+.claude/autoharness/
+.DS_Store
+__pycache__/
+/dist/
