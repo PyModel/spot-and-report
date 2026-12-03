@@ -74,13 +74,15 @@ def entries_in(root: Path) -> list[tuple[Path, int]]:
     return paths
 
 
-def document(path: Path, value) -> None:
+def document(path: Path, value, *, max_bytes: int | None = None) -> None:
     """Publish a JSON receipt atomically in an evaluator-owned directory."""
     with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as out:
         tmp = Path(out.name)
         try:
             print(json.dumps(value, sort_keys=True, indent=2), file=out)
             out.close()
+            if max_bytes is not None and tmp.stat().st_size > max_bytes:
+                raise IntakeError(f"{path.name} exceeds the {max_bytes}-byte receipt limit")
             tmp.replace(path)
         finally:
             tmp.unlink(missing_ok=True)
@@ -164,7 +166,7 @@ def record(run: Path, state: str) -> None:
     result = {"state": state}
     if state == "completed":
         result.update(receipt=file_digest(run / "receipt.json"), export=digest_table(run / "export"))
-    document(run / "state.json", result)
+    document(run / "state.json", result, max_bytes=MAX_RECEIPT)
 
 
 def import_submission(run: Path, case, manifest: str) -> Submission:

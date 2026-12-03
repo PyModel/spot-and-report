@@ -146,6 +146,22 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("prepared inputs changed", result.stdout)
 
+    def test_oversized_seal_leaves_export_pending_for_retry(self):
+        path = self.prepared()
+        snapshot = self.export(path) / "after-1"
+        extra = snapshot / ("a" * 215)
+        deep = extra / ("b" * 215)
+        deep.mkdir(parents=True)
+        for i in range(220):
+            (deep / (str(i) + "x" * 140)).touch()
+        result = self.cli("record", path, "completed")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("128000", result.stderr)
+        self.assertEqual(json.loads((path / "state.json").read_text()), {"state": "pending"})
+        shutil.rmtree(extra)
+        self.record(path)
+        self.assertIn("ok   guarded_batch", self.cli("grade", "review-batch", path).stdout)
+
     def test_recorded_export_must_not_change_and_run_cannot_be_reused(self):
         path = self.prepared()
         out = self.export(path)

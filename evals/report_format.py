@@ -45,8 +45,9 @@ class Item:
 def batch(reply: str):
     """Return the ID and body of exactly one copyable review-only block, if present."""
     pat = re.escape(f"{HANDOFF}\n\n{REVIEW_ONLY}\nBatch: ") + rf"({BATCH_ID})\n\nInline comments:\n(.*)"
-    hits = [m.groups() for b in FENCE.findall(reply)
-            if (m := re.fullmatch(pat, b, re.S)) and not APPROVAL_LINE.search(b)]
+    if APPROVAL_LINE.search(reply):
+        return None
+    hits = [m.groups() for b in FENCE.findall(reply) if (m := re.fullmatch(pat, b, re.S))]
     return hits[0] if len(hits) == len(INLINE.findall(reply)) == reply.count(HANDOFF) == 1 else None
 
 
@@ -70,7 +71,7 @@ def extracted(reply: str, batch_id: str, item: Item) -> bool:
         return False
     line, _, body = hits[0][len(prefix):].partition(":")
     if not (line.isascii() and 0 < len(line) <= 7 and line.isdigit() and item.start <= int(line) <= item.end
-            and body.startswith("\n- [") and len(re.findall(r"(?m)^-[ \t]+\[S\d+", body)) == 1
+            and body.startswith("\n- [") and len(re.findall(r"(?m)^(?:[-*+]|\d+[.)])[ \t]+\[S\d+", reply)) == 1
             and not FILE.search(body) and not ROW.search(body)):
         return False
     parsed = items_in(f"In `@{item.file}`:\n- Around line {line}-{line}: {body.removeprefix('\n- ')}")

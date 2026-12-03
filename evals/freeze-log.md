@@ -332,3 +332,13 @@ Harden grader, parser, trace, intake and isolation invariants (CE-01..CE-19b); d
 - `qualification.py`
 - `report_format.py`
 - `usage_scan.py`
+
+## c920d8857a65
+
+Reap cancelled selftest probes before removing workspaces; keep oversized completion seals retryable and reject mixed-authority or multi-item review replies.
+
+4 files changed:
+- `fork_worker.py`
+- `harness.py`
+- `qualification.py`
+- `report_format.py`

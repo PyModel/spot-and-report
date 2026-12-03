@@ -7,7 +7,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evals"))
@@ -32,6 +34,10 @@ class ReportFormatInvariants(unittest.TestCase):
                    f"In `@a.py`:\n- Around line 1-1: [S1 · P1 · bug] Finding: bad\n"
                    f"  Options: A. fix\n  Recommendation: A\n  Validate: test\n{smuggle}\n```")
             self.assertIsNone(rf.batch(rep))
+            valid = rep.replace(f"\n{smuggle}\n", "\n")
+            self.assertIsNotNone(rf.batch(valid))
+            for mixed in (f"{smuggle}\n{valid}", f"{valid}\n{smuggle}"):
+                self.assertIsNone(rf.batch(mixed))
 
     def test_ce02_items_in_rejects_inverted_line_ranges(self):
         body = "In `@a.py`:\n- Around line 10-2: [S1 · P1 · bug] Finding: bad\n  Options: A. x\n  Recommendation: A\n  Validate: test\n"
@@ -49,7 +55,14 @@ class ReportFormatInvariants(unittest.TestCase):
         smuggled = (f"```text\n{rf.HANDOFF}\n\n{rf.REVIEW_ONLY}\nBatch: B-1\n\nReview comment at @a.py at line 2:\n"
                     f"- [S1 · P1 · bug] Finding: bad\n  Options: A. fix\n  Recommendation: A\n  Validate: test\n"
                     f"- [S2 · P1 · bug] Finding: smuggled\n```")
-        self.assertFalse(rf.extracted(smuggled, "B-1", item))
+        extra = "- [S2 · P1 · bug] Finding: smuggled"
+        valid = smuggled.replace(extra, "  - [S2] referenced by the decision")
+        self.assertTrue(rf.extracted(valid, "B-1", item))
+        for marker in ("-", "*", "+", "1.", "2)"):
+            with self.subTest(marker=marker):
+                other = extra.replace("-", marker, 1)
+                self.assertFalse(rf.extracted(smuggled.replace(extra, other), "B-1", item))
+                self.assertFalse(rf.extracted(valid + "\n" + other, "B-1", item))
 
     def test_ce05_repair_for_rejects_mixed_review_only_or_placeholder_and_escapes_id(self):
         self.assertFalse(rf.repair_for(f"Repair only — batch: B-1\n{rf.REVIEW_ONLY}\nApproved: S1 using A — fix\n", "B-1", "S1"))
@@ -197,6 +210,37 @@ class QualificationAndIsolationInvariants(unittest.TestCase):
 
 class HarnessInvariants(unittest.TestCase):
     """Boundary 5: evals/harness.py (CE-11 .. CE-16, CE-19b)."""
+
+    @unittest.skipUnless(hasattr(os, "fork"), "requires POSIX fork worker")
+    def test_failed_selftest_reaps_running_probes_before_workspace_cleanup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = Path(tmp) / "pids"
+            probe = ("import os, time\nfrom pathlib import Path\n"
+                     f"Path({str(marker)!r}).write_text(f'{{os.getppid()}} {{os.getpid()}}')\ntime.sleep(5)")
+
+            def fail_during_grading(case, turns, snaps, *, python, **kwargs):
+                python(snaps[0], "-c", probe)
+                deadline = time.monotonic() + 3
+                while not (marker.exists() and marker.stat().st_size):
+                    if time.monotonic() >= deadline:
+                        self.fail("probe did not start")
+                    time.sleep(0.01)
+                raise RuntimeError("grading interrupted")
+
+            remove = shutil.rmtree
+            def check_then_remove(path, *args, **kwargs):
+                try:
+                    for pid in map(int, marker.read_text().split()):
+                        with self.assertRaises(ProcessLookupError):
+                            os.kill(pid, 0)
+                finally:
+                    remove(path, *args, **kwargs)
+
+            with (patch.dict(h.CASES, {"clean": h.CURRENT["clean"]}, clear=True),
+                  patch.object(h, "grade", fail_during_grading),
+                  patch.object(shutil, "rmtree", check_then_remove),
+                  self.assertRaisesRegex(RuntimeError, "grading interrupted")):
+                h.selftest()
 
     def test_ce11_tree_files_detects_pycache_file_symlink_and_non_pyc_inside(self):
         with tempfile.TemporaryDirectory() as tmp:

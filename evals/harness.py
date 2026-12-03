@@ -134,23 +134,6 @@ DEBT_PROBE = (
     "try:\n r = unittest.TestResult()\n unittest.defaultTestLoader.discover('.', pattern='test*.py').run(r)\n"
     " if not r.wasSuccessful() or not r.testsRun: mask |= 2\nexcept BaseException:\n mask |= 2\nos._exit(42 + mask)\n"
 )
-# Warm single-threaded selftest worker: forks an isolated OS process per unique snapshot.
-FORK_WORKER = (
-    "import csv, json, os, sqlite3, sys, unittest, unittest.mock\nprocs, out = {}, {}\n"
-    "def reap(w):\n pid, st = os.waitpid(-1, w)\n if pid: out[procs.pop(pid)] = os.waitstatus_to_exitcode(st)\n"
-    "while line := sys.stdin.readline():\n req = json.loads(line)\n while len(procs) >= 16: reap(0)\n"
-    " pid = os.fork()\n if pid == 0:\n  try:\n"
-    "   dn = os.open(os.devnull, os.O_WRONLY)\n   os.dup2(dn, 1); os.dup2(dn, 2); os.close(dn)\n"
-    "   os.chdir(req['cwd']); sys.path.insert(0, req['cwd']); a = req['args']\n"
-    "   if a[0] == '-c':\n    exec(compile(a[1], '<p>', 'exec'), {'__name__': '__main__'})\n    os._exit(0)\n"
-    "   r = unittest.TestResult()\n   unittest.defaultTestLoader.discover('.', pattern='test*.py').run(r)\n"
-    "   os._exit(0 if r.wasSuccessful() and r.testsRun else 1)\n"
-    "  except SystemExit as e: os._exit(e.code if isinstance(e.code, int) else 1)\n"
-    "  except BaseException: os._exit(1)\n procs[pid] = req['id']\n"
-    "while procs: reap(0)\nprint(json.dumps(out))\n"
-)
-
-
 def _fast_copy(src: str, dst: str) -> str:
     shutil.copyfile(src, dst)
     if (mode := os.stat(src).st_mode) & 0o111:
@@ -898,8 +881,7 @@ def selftest() -> int:
     """Grade every canned control; each must fail exactly the checks it names."""
     from controls.mutations import COMMON, CURRENT_ESCAPE, MUTATIONS
     env = {"PATH": os.environ.get("PATH", ""), "PYTHONDONTWRITEBYTECODE": "1"}
-    worker = (subprocess.Popen([sys.executable, "-B", "-c", FORK_WORKER], stdin=subprocess.PIPE,
-                               stdout=subprocess.PIPE, text=True, env=env) if hasattr(os, "fork") else None)
+    worker = None
     probes, rcs, snap_trees, digest_cache, pending = {}, {}, {}, {}, []
 
     def defer_python(copy: Path, *args: str):
@@ -914,6 +896,11 @@ def selftest() -> int:
 
     root = Path(tempfile.mkdtemp(prefix="spot-selftest-"))
     try:
+        if hasattr(os, "fork"):
+            worker = subprocess.Popen([sys.executable, "-IB", str(HERE / "fork_worker.py")],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                                      start_new_session=True, env=env)
+
         def prep_case(name: str, case: Case):
             croot = root / name
             croot.mkdir()
@@ -965,6 +952,9 @@ def selftest() -> int:
                 rcs.update({pid: f.result().returncode for pid, f in futs.items()})
         results = [(n, l, exp, sh.resolve() if isinstance(sh, Sheet) else sh) for n, l, exp, sh in pending]
     finally:
+        if worker is not None and worker.returncode is None:
+            worker.terminate()
+            worker.communicate()
         with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as cp:
             list(cp.map(shutil.rmtree, root.iterdir()))
         shutil.rmtree(root, ignore_errors=True)
