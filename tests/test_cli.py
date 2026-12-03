@@ -1,4 +1,6 @@
 """Offline CLI tests use synthetic, protocol-shaped exports, not live model calls."""
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 from pathlib import Path
 import shutil
@@ -7,8 +9,10 @@ import sys
 import tempfile
 import unittest
 
-
 EVALS = Path(__file__).resolve().parents[1] / "evals"
+sys.path.insert(0, str(EVALS))
+import harness
+
 CONTROLS = EVALS / "controls/review-batch"
 COMPANIONS = ("code-review", "defensive-design", "universal-engineering-standard", "zero-tech-debt")
 
@@ -37,8 +41,14 @@ class TrialTests(unittest.TestCase):
             (path / "SKILL.md").write_text(f"# Test companion: {name}\n")
 
     def cli(self, *args):
-        return subprocess.run([sys.executable, "-IB", str(EVALS / "harness.py"), *args],
-                              cwd=self.root, capture_output=True, text=True, timeout=30)
+        out, err = io.StringIO(), io.StringIO()
+        argv = [str(a) for a in args]
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                rc = harness.main(argv)
+            except SystemExit as exc:
+                rc = exc.code if isinstance(exc.code, int) else 1
+        return subprocess.CompletedProcess(argv, rc, out.getvalue(), err.getvalue())
 
     def prepared(self, name="trial", *opts, case="review-batch"):
         path = self.root / name
@@ -63,6 +73,12 @@ class TrialTests(unittest.TestCase):
     def record(self, path, state="completed"):
         result = self.cli("record", path, state)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_cli_subprocess_entrypoint(self):
+        result = subprocess.run([sys.executable, "-IB", str(EVALS / "harness.py"), "replay", "review-copy"],
+                                cwd=self.root, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("trusted control", result.stdout)
 
     def test_trusted_controls_can_pass_and_live_structure_stays_manual(self):
         self.assertEqual(self.cli("replay", "review-batch").returncode, 0)
@@ -129,6 +145,22 @@ class TrialTests(unittest.TestCase):
         result = self.cli("grade", "review-batch", first)
         self.assertEqual(result.returncode, 2)
         self.assertIn("prepared inputs changed", result.stdout)
+
+    def test_oversized_seal_leaves_export_pending_for_retry(self):
+        path = self.prepared()
+        snapshot = self.export(path) / "after-1"
+        extra = snapshot / ("a" * 215)
+        deep = extra / ("b" * 215)
+        deep.mkdir(parents=True)
+        for i in range(220):
+            (deep / (str(i) + "x" * 140)).touch()
+        result = self.cli("record", path, "completed")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("128000", result.stderr)
+        self.assertEqual(json.loads((path / "state.json").read_text()), {"state": "pending"})
+        shutil.rmtree(extra)
+        self.record(path)
+        self.assertIn("ok   guarded_batch", self.cli("grade", "review-batch", path).stdout)
 
     def test_recorded_export_must_not_change_and_run_cannot_be_reused(self):
         path = self.prepared()

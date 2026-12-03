@@ -2,24 +2,31 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
 import tempfile
 import zipfile
 
-from package_skill import FILES, PREFIX, SKILL_DIR, git
+from package_skill import FILES, PREFIX, REV_RE, SKILL_DIR, git
+
+VERSION_RE = re.compile(r"0\.(0|[1-9]\d*)\.0")
 
 
 def pack(root):
     rev = git(root, "rev-parse", "HEAD")
-    dest = root / "dist" / rev
-    if git(root, "status", "--porcelain") or not (dest / "spot-and-report.zip").is_file():
+    dist, dest = root / "dist", root / "dist" / rev
+    if (not REV_RE.fullmatch(rev) or dist.is_symlink() or dest.is_symlink()
+            or git(root, "status", "--porcelain", "--untracked-files=normal") or not (dest / "spot-and-report.zip").is_file()):
         sys.exit("Run make distribution from a clean checkout.")
-    package = json.loads((root / "package.json").read_bytes())
-    if package["name"] != "@pymodel/spot-and-report":
+    pkg = json.loads((root / "package.json").read_bytes())
+    if pkg.get("name") != "@pymodel/spot-and-report":
         sys.exit("refusing to pack outside the @pymodel/spot-and-report identity")
-    name = f"pymodel-spot-and-report-{package['version']}.tgz"
+    version = pkg.get("version", "")
+    if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
+        sys.exit("package.json version must match 0.MINOR.0")
+    name = f"pymodel-spot-and-report-{version}.tgz"
     if (dest / name).exists() or (dest / "NPM-SHA256SUMS").exists():
         sys.exit("npm output already exists")
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
