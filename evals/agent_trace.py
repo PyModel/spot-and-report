@@ -3,10 +3,11 @@ from dataclasses import dataclass, field
 import json
 from pathlib import Path
 
-
 PARENT = "spot-and-report"
 COMPANIONS = ("zero-tech-debt", "defensive-design", "universal-engineering-standard", "code-review")
 MAX_LOG = 4 * 1024 * 1024
+TOOL_ARG = {"Skill": ("skill",), "Bash": ("command",), "Read": ("file_path",), "Edit": ("file_path",), "Write": ("file_path",)}
+FALLBACK_ARG = ("file_path", "skill", "command", "path", "pattern")
 
 
 class InvalidTrace(ValueError):
@@ -22,97 +23,86 @@ class Turn:
     completed: bool = False
 
 
-def obj(value):
-    if not isinstance(value, dict):
+def _obj(v):
+    if not isinstance(v, dict):
         raise InvalidTrace("expected a JSON object")
-    return value
+    return v
 
 
-def string(value):
-    if not isinstance(value, str):
+def _text(v):
+    if not isinstance(v, str) or "\x00" in v:
         raise InvalidTrace("expected text")
-    return value
+    return v
 
 
-def blocks(entry):
-    content = obj(entry.get("message", {})).get("content", [])
+def _blocks(entry):
+    content = _obj(entry.get("message", {})).get("content", [])
     if isinstance(content, str) and entry["type"] == "user":
         return []
     if not isinstance(content, list):
         raise InvalidTrace("invalid message content")
-    return map(obj, content)
+    return map(_obj, content)
 
 
 def parse_stream(path: Path, *, session: bool = False) -> Turn:
     """Strict per-turn export; session scans can contain multiple terminal records."""
-    events, calls, result = [], {}, None
-    listed = rejected = False
+    events, calls, result, listed, rejected = [], {}, None, False, False
     try:
         with path.open("rb") as log:
             data = log.read(MAX_LOG + 1)
         if len(data) > MAX_LOG:
             raise InvalidTrace("transcript exceeds size limit")
-        for index, line in enumerate(data.splitlines(), 1):
+        for idx, line in enumerate(data.splitlines(), 1):
             if not line.strip():
                 continue
-            entry = obj(json.loads(line))
-            name = string(entry.get("type"))
-            sub = bool(entry.get("parent_tool_use_id"))
+            entry = _obj(json.loads(line))
+            name, sub = _text(entry.get("type")), bool(entry.get("parent_tool_use_id"))
             if result is not None and not session and name in {"assistant", "user", "result"}:
                 raise InvalidTrace("interactive event after terminal result")
             if name == "assistant":
-                for block in blocks(entry):
-                    if block.get("type") == "text":
-                        value = string(block.get("text"))
-                        if value.strip():
-                            events.append({"kind": "text", "sub": sub, "text": value})
-                    elif block.get("type") == "tool_use":
-                        tool_id = string(block.get("id"))
-                        if not tool_id or tool_id in calls:
+                for b in _blocks(entry):
+                    if b.get("type") == "text" and (val := _text(b.get("text"))).strip():
+                        events.append({"kind": "text", "sub": sub, "text": val})
+                    elif b.get("type") == "tool_use":
+                        tid, tool, inp = _text(b.get("id")), _text(b.get("name")), _obj(b.get("input"))
+                        if not tid or tid in calls:
                             raise InvalidTrace("missing or duplicate tool ID")
-                        tool = string(block.get("name"))
-                        inp = obj(block.get("input"))
-                        arg = next((inp[k] for k in ("file_path", "skill", "command", "path", "pattern")
-                                    if inp.get(k)), "")
-                        event = {"kind": "tool", "sub": sub, "name": tool, "arg": string(arg),
-                                 "tool_use_id": tool_id, "requested": index,
-                                 "partial": tool == "Read" and ("offset" in inp or "limit" in inp)}
-                        calls[tool_id] = event
-                        events.append(event)
+                        arg = _text(next((inp[k] for k in TOOL_ARG.get(tool, FALLBACK_ARG) if inp.get(k)), ""))
+                        ev = {"kind": "tool", "sub": sub, "name": tool, "arg": arg, "tool_use_id": tid,
+                              "requested": idx, "partial": tool == "Read" and bool({"offset", "limit", "pages"} & inp.keys())}
+                        calls[tid] = ev
+                        events.append(ev)
             elif name == "user":
-                for block in blocks(entry):
-                    if block.get("type") != "tool_result":
+                for b in _blocks(entry):
+                    if b.get("type") != "tool_result":
                         continue
-                    event = calls.get(string(block.get("tool_use_id")))
-                    if event is None:
-                        if session:
-                            continue
-                        raise InvalidTrace("result for unknown tool ID")
-                    error = block.get("is_error", False)
-                    if not isinstance(error, bool) or "finished" in event:
+                    ev = calls.get(_text(b.get("tool_use_id")))
+                    if ev is None:
+                        if not session:
+                            raise InvalidTrace("result for unknown tool ID")
+                        continue
+                    err = b.get("is_error", False)
+                    if not isinstance(err, bool) or "finished" in ev:
                         raise InvalidTrace("invalid or duplicate tool result")
-                    event.update(finished=index, outcome="error" if error else "success")
+                    ev.update(finished=idx, outcome="error" if err else "success")
             elif name == "system":
-                if entry.get("subtype") == "init":
+                sub_t = entry.get("subtype")
+                if sub_t == "init":
                     skills = entry.get("skills", [])
                     if not isinstance(skills, list):
                         raise InvalidTrace("invalid skill listing")
                     listed |= PARENT in skills
-                if (result is None and entry.get("subtype") == "task_notification"
-                        and entry.get("status") == "completed" and entry.get("tool_use_id")):
-                    events.append({"kind": "handoff", "sub": True, "tool_use_id": string(entry["tool_use_id"]),
-                                   "text": string(entry.get("summary", ""))})
+                elif result is None and sub_t == "task_notification" and entry.get("status") == "completed" and entry.get("tool_use_id"):
+                    events.append({"kind": "handoff", "sub": True, "tool_use_id": _text(entry["tool_use_id"]), "text": _text(entry.get("summary", ""))})
             elif name == "rate_limit_event":
-                rejected |= obj(entry.get("rate_limit_info", {})).get("status") == "rejected"
+                rejected |= _obj(entry.get("rate_limit_info", {})).get("status") == "rejected"
             elif name == "result":
                 result = entry
         if result is None:
             return Turn("", events, "no terminal result", listed)
-        reply = string(result.get("result", ""))
+        reply = _text(result.get("result", ""))
         ok = result.get("subtype") == "success" and result.get("is_error") is False
-        problem = "provider usage limit" if rejected else "unsuccessful terminal result" if not ok else ""
-        if not problem and not reply.strip():
-            problem = "terminal result has no reply"
+        problem = "provider usage limit" if rejected else ("unsuccessful terminal result" if not ok else ("" if reply.strip() else "terminal result has no reply"))
         return Turn(reply, events, problem, listed, not problem)
     except InvalidTrace as err:
         return Turn("", problem=f"malformed trace: {err}")
@@ -120,17 +110,17 @@ def parse_stream(path: Path, *, session: bool = False) -> Turn:
         return Turn("", problem="malformed or unreadable trace")
 
 
-def calls_in(turn: Turn):
-    return [event for event in turn.events if event.get("kind") == "tool"]
+def calls_in(turn: Turn) -> list[dict]:
+    return [e for e in turn.events if e.get("kind") == "tool"]
 
 
-def skill_request(event, name=PARENT):
+def skill_request(event: dict, name: str = PARENT) -> bool:
     if event.get("sub") or event.get("kind") != "tool":
         return False
     arg = event.get("arg", "")
-    return ((event.get("name") == "Skill" and arg == name)
-            or (event.get("name") == "Read" and Path(arg).parts[-2:] == (name, "SKILL.md")))
+    parts = Path(arg).parts if arg and "\x00" not in arg else ()
+    return (event.get("name") == "Skill" and arg == name) or (event.get("name") == "Read" and ".." not in parts and parts[-2:] == (name, "SKILL.md"))
 
 
-def succeeded(event):
+def succeeded(event: dict) -> bool:
     return event.get("outcome") == "success" and not event.get("partial", False)
