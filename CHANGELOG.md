@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/PyModel/spot-and-report/compare/v0.1.0...v0.2.0) (2026-12-03)
+
+
+### Features
+
+* **skill:** track linear versions for pull request updates ([#2](https://github.com/PyModel/spot-and-report/issues/2)) ([b8bd458](https://github.com/PyModel/spot-and-report/commit/b8bd45812c4fbc32075ebe90eb40480f9bb4e220))
+
+
+### Bug Fixes
+
+* publish the npm package under the PyModel scope ([#4](https://github.com/PyModel/spot-and-report/issues/4)) ([1aad227](https://github.com/PyModel/spot-and-report/commit/1aad2274d2d169ac21daa4a48ccd8afc0675f7b8))
+
 ## 0.1.0 (2026-12-03)
 
 
