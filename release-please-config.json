@@ -3,6 +3,7 @@
   "packages": {
     ".": {
       "release-type": "node",
+      "component": "spot-and-report",
       "initial-version": "0.1.0",
       "versioning": "always-bump-minor",
       "extra-files": ["skills/spot-and-report/SKILL.md"],

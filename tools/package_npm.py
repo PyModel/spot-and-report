@@ -16,8 +16,10 @@ def pack(root):
     dest = root / "dist" / rev
     if git(root, "status", "--porcelain") or not (dest / "spot-and-report.zip").is_file():
         sys.exit("Run make distribution from a clean checkout.")
-    version = json.loads((root / "package.json").read_bytes())["version"]
-    name = f"spot-and-report-{version}.tgz"
+    package = json.loads((root / "package.json").read_bytes())
+    if package["name"] != "@pymodel/spot-and-report":
+        sys.exit("refusing to pack outside the @pymodel/spot-and-report identity")
+    name = f"pymodel-spot-and-report-{package['version']}.tgz"
     if (dest / name).exists() or (dest / "NPM-SHA256SUMS").exists():
         sys.exit("npm output already exists")
     with tempfile.TemporaryDirectory(dir=dest) as tmp:

@@ -10,7 +10,7 @@ Spot and Report is a code review skill for AI coding agents. As your agent works
 npx skills add PyModel/spot-and-report --skill spot-and-report
 ```
 
-Choose the agent and install location at the prompt. To track a published npm version in a project instead, run `npm install -D spot-and-report skills` and then `npx skills sync`. The npm package contains the same skill; it does not run an install script.
+Choose the agent and install location at the prompt. To track a published npm version in a project instead, run `npm install -D @pymodel/spot-and-report skills` and then `npx skills sync`. The npm package contains the same skill; it does not run an install script.
 
 ## Use it
 
