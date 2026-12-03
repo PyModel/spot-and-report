@@ -9,26 +9,30 @@ SKILL = "skills/spot-and-report/SKILL.md"
 MANIFEST = ".release-please-manifest.json"
 VERSION = r"0\.(0|[1-9]\d*)\.0"
 TITLE = r"(feat|fix|perf|docs|test|build|chore|ci|refactor|style|revert)(?:\([\w./-]+\))?!?: \S.*"
+FRONTMATTER = re.compile(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|\Z)", re.S)
+SKILL_VER = re.compile(r'(?m)^metadata:\r?\n  version: "([^"]+)" # x-release-please-version\r?$')
 
 
 def check(pr, paths, previous, package, manifest, skill):
     match = re.fullmatch(VERSION, previous)
     if not match or not re.fullmatch(VERSION, package) or manifest != package:
         return "package.json and release manifest must agree on 0.MINOR.0"
-    frontmatter = skill.split("---\n", 2)
-    marker = f'metadata:\n  version: "{package}" # x-release-please-version'
-    if len(frontmatter) != 3 or frontmatter[0] or f"\n{marker}\n" not in "\n" + frontmatter[1]:
+    fm = FRONTMATTER.match(skill)
+    if (not fm or SKILL_VER.findall(fm.group(1)) != [package]
+            or fm.group(1).count("x-release-please-version") != 1):
         return "skill metadata.version must match the package version"
-    title = pr["title"]
-    kind = re.fullmatch(TITLE, title)
+    title = pr.get("title") if isinstance(pr, dict) else None
+    kind = re.fullmatch(TITLE, title) if isinstance(title, str) else None
     if not kind:
         return "use a Conventional Commit PR title (for example, fix(skill): clarify approval)"
     if previous != package or re.match(r"chore\(main\): release\b", title):
-        next_version = f"0.{int(match[1]) + 1}.0"
-        if not (pr["user"]["login"] == "github-actions[bot]"
-                and pr["head"]["repo"]["full_name"] == pr["base"]["repo"]["full_name"]
-                and title == f"chore(main): release {next_version}" and package == next_version):
-            return f"only the bot release PR may advance {previous} to {next_version}"
+        nxt = f"0.{int(match[1]) + 1}.0"
+        head_repo = ((pr.get("head") or {}).get("repo") or {}).get("full_name")
+        base_repo = ((pr.get("base") or {}).get("repo") or {}).get("full_name")
+        if not ((pr.get("user") or {}).get("login") == "github-actions[bot]"
+                and head_repo and head_repo == base_repo
+                and title == f"chore(main): release {nxt}" and package == nxt):
+            return f"only the bot release PR may advance {previous} to {nxt}"
         if set(paths) != {"package.json", MANIFEST, SKILL, "CHANGELOG.md"}:
             return "expected only the release manifests, skill version and changelog"
     elif any(p.startswith("skills/spot-and-report/") for p in paths) and kind[1] not in {"feat", "fix"}:
