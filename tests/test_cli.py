@@ -1,4 +1,6 @@
 """Offline CLI tests use synthetic, protocol-shaped exports, not live model calls."""
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 from pathlib import Path
 import shutil
@@ -7,8 +9,10 @@ import sys
 import tempfile
 import unittest
 
-
 EVALS = Path(__file__).resolve().parents[1] / "evals"
+sys.path.insert(0, str(EVALS))
+import harness
+
 CONTROLS = EVALS / "controls/review-batch"
 COMPANIONS = ("code-review", "defensive-design", "universal-engineering-standard", "zero-tech-debt")
 
@@ -37,8 +41,14 @@ class TrialTests(unittest.TestCase):
             (path / "SKILL.md").write_text(f"# Test companion: {name}\n")
 
     def cli(self, *args):
-        return subprocess.run([sys.executable, "-IB", str(EVALS / "harness.py"), *args],
-                              cwd=self.root, capture_output=True, text=True, timeout=30)
+        out, err = io.StringIO(), io.StringIO()
+        argv = [str(a) for a in args]
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                rc = harness.main(argv)
+            except SystemExit as exc:
+                rc = exc.code if isinstance(exc.code, int) else 1
+        return subprocess.CompletedProcess(argv, rc, out.getvalue(), err.getvalue())
 
     def prepared(self, name="trial", *opts, case="review-batch"):
         path = self.root / name
@@ -63,6 +73,12 @@ class TrialTests(unittest.TestCase):
     def record(self, path, state="completed"):
         result = self.cli("record", path, state)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_cli_subprocess_entrypoint(self):
+        result = subprocess.run([sys.executable, "-IB", str(EVALS / "harness.py"), "replay", "review-copy"],
+                                cwd=self.root, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("trusted control", result.stdout)
 
     def test_trusted_controls_can_pass_and_live_structure_stays_manual(self):
         self.assertEqual(self.cli("replay", "review-batch").returncode, 0)
