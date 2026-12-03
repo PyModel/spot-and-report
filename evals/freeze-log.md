@@ -318,3 +318,17 @@ Stage the first-read skill from the same skills/spot-and-report directory used b
 
 1 files changed:
 - `qualification.py`
+
+## 6219866d538d
+
+Harden grader, parser, trace, intake and isolation invariants (CE-01..CE-19b); deduplicate mutations and accelerate selftest with isolated fork worker
+
+8 files changed:
+- `agent_trace.py`
+- `controls/mutations.py`
+- `current_checks.py`
+- `harness.py`
+- `isolation.py`
+- `qualification.py`
+- `report_format.py`
+- `usage_scan.py`
