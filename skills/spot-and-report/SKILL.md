@@ -1,7 +1,7 @@
 ---
 name: spot-and-report
 metadata:
-  version: "0.1.0" # x-release-please-version
+  version: "0.2.0" # x-release-please-version
 description: >
   Inspect at the first project-code read, including explanations with no diff.
   At closeout deliver one same-session review to the user or the launched

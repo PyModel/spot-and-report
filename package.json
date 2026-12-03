@@ -1,6 +1,6 @@
 {
   "name": "@pymodel/spot-and-report",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A human-supervised code review skill for AI coding agents.",
   "repository": {
     "type": "git",
