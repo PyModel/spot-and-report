@@ -5,7 +5,8 @@ metadata:
 description: >
   Inspect at the first project-code read, including explanations with no diff.
   At closeout deliver one same-session review to the user or the launched
-  Firstmate worker's first mate. Skip supervisors. Repair only on selection.
+  Firstmate worker's first mate. Skip supervisors. Repair only on selection,
+  unless host rules make the repair task work.
 ---
 
 # Spot and Report
@@ -57,6 +58,8 @@ Apply the checks that fit the code, not a fixed checklist to every file. A findi
 - **debt / design:** dead code presented as live, decisions duplicated across owners, impossible-to-fail tests, wrong layers or fragile contracts. Name the failure or concrete change they impede. Style preferences and unsupported redesigns stay out.
 
 ## Authority: inspect → report → wait → apply approved items
+
+**Host repair rules.** User and applicable project agent instructions govern authority. When they make repairing a confirmed defect part of the authorized task (for example, a rule against deferring known defects during implementation), that repair is task work: fix and verify it under the task, report it with the task result, and keep it out of the batch. Everything else follows the flow below, and read-only or review-only work repairs nothing.
 
 Continue the **originally requested work**. Record newly discovered issues as you go; do not patch them, change tests to bless them, or assign their repair to another agent. This applies even when the issue is in a file you are already editing. If it prevents a correct deliverable, pause that part, finish independent work, and mark the blocker in the batch. Do not claim success over a known failure.
 
